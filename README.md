@@ -36,25 +36,7 @@ The server is its own small OAuth 2.1 authorization server. It supports discover
 
 Claude also has an **API key** sign-in option. With it, the user pastes their ubill key into Claude and Claude sends `Authorization: Bearer <key>`. The server accepts that too. Set `ALLOW_RAW_KEYS=false` to require OAuth only.
 
-### 1. Deploy on Vercel
-
-The project is ready for Vercel as is: `src/app.ts` exports the Express app, and Vercel runs it as a single function.
-
-```bash
-npm i -g vercel
-vercel link
-vercel env add TOKEN_SECRET production     # paste: openssl rand -base64 48
-vercel env add PUBLIC_URL production       # e.g. https://mcp.ubill.ge (your custom domain)
-vercel --prod
-```
-
-- If `PUBLIC_URL` isn't set, the server uses the project's production domain (`*.vercel.app`). Set it explicitly once you add a custom domain, and **don't change it afterwards**, because connected users would need to reconnect.
-- `vercel.json` pins the function to `fra1` (Frankfurt), the region closest to Tbilisi. Change it if you like.
-- **IP allow-listed ubill keys:** Vercel uses changing outbound IPs by default. Turn on **Static IPs** (Pro/Enterprise, paid add-on) in Project Settings, then allowlist those IPs in ubill. If ubill keys aren't IP-restricted, you don't need this.
-- `TOKEN_SECRET` must never change once people have connected. Changing it signs everyone out.
-- Preview deployments get their own URLs. Use only the production URL as the connector address.
-
-### 2. Add in Claude
+### Add in Claude
 
 - **Pro / Max:** Customize → Connectors → **+ Add** → **Add custom connector**
 - **Team / Enterprise:** an owner adds it in Organization settings → Connectors, then each member connects under Customize → Connectors.
@@ -63,7 +45,7 @@ Then:
 - **URL:** `https://YOUR-DOMAIN/mcp`
 - **Sign-in:** **OAuth**. Leave client ID/secret empty; Claude registers itself automatically. *Or* choose **API key → Authorization: Bearer** and paste a ubill key.
 
-### 3. Add in ChatGPT
+### Add in ChatGPT
 
 - Go to **chatgpt.com → Apps / Plugins → + → Add custom MCP server**. On Business/Enterprise/Edu, an admin may first need to allow custom MCP connectors in workspace settings.
 - **URL:** `https://YOUR-DOMAIN/mcp`
@@ -71,7 +53,7 @@ Then:
 
 Plus/Pro accounts may be limited to read-only tools for custom connectors. Business, Enterprise and Edu get write tools too.
 
-### Local test before deploying
+### Test locally
 
 ```bash
 npm install && npm run build
@@ -79,7 +61,7 @@ PUBLIC_URL=http://localhost:3000 TOKEN_SECRET=$(openssl rand -base64 48) npm sta
 npx @modelcontextprotocol/inspector   # connect to http://localhost:3000/mcp
 ```
 
-To reach it from Claude/ChatGPT without deploying, tunnel it with `cloudflared tunnel --url http://localhost:3000` or `ngrok http 3000`, and set `PUBLIC_URL` to the tunnel URL.
+To reach it from Claude/ChatGPT, tunnel it with `cloudflared tunnel --url http://localhost:3000` or `ngrok http 3000`, and set `PUBLIC_URL` to the tunnel URL.
 
 ---
 
