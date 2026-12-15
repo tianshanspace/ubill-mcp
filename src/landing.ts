@@ -112,16 +112,13 @@ const TOOLS: { area: string; items: [string, boolean][] }[] = [
   },
 ];
 
-function logo(_c: Client) {
-  return "";
-}
 
 export function landingPage(mcpUrl: string, readOnly: boolean): string {
   const url = esc(mcpUrl);
 
   const chips = CLIENTS.map(
-    (c, i) =>
-      `<a class="chip" href="#connect" data-client="${c.id}"${i === 0 ? ' aria-current="true"' : ""}>${logo(c)}<span>${c.name}</span></a>`,
+    (c) =>
+      `<a class="chip" href="#connect" data-client="${c.id}" aria-label="${c.name}" title="${c.name}" hidden></a>`,
   ).join("");
 
   const tabs = CLIENTS.map(
@@ -205,9 +202,10 @@ header.top .wrap{display:flex;align-items:center;justify-content:space-between;h
 h1{margin:0 auto 26px;font-family:var(--serif);font-weight:500;letter-spacing:-.02em;line-height:1.08;
   background:linear-gradient(180deg,#fff 30%,#9A9AA0);-webkit-background-clip:text;background-clip:text;color:transparent}
 h1 .l1{display:block;font-size:clamp(52px,8vw,96px)}
-h1 .l2{display:inline-flex;align-items:baseline;justify-content:center;font-size:clamp(40px,6.4vw,78px)}
+h1 .l2[hidden],.works[hidden],.chip[hidden]{display:none}
+h1 .l2{display:flex;margin-top:.12em;align-items:baseline;justify-content:center;font-size:clamp(40px,6.4vw,78px)}
 .rot{display:inline-block;transition:opacity .3s ease,transform .3s ease,filter .3s ease;background:inherit;-webkit-background-clip:text;background-clip:text}
-.rot img{display:block;height:.9em;width:auto;max-width:5em;margin:.08em 0 .02em}
+.rot img{display:block;height:1em;width:auto;max-width:5em}
 .rot.logo{transform-origin:center}
 .rot.out{opacity:0;transform:translateY(-.25em);filter:blur(6px)}
 .rot.in{opacity:0;transform:translateY(.25em);filter:blur(6px);transition:none}
@@ -225,10 +223,9 @@ button.copy:hover{background:#fff}
 
 .works{margin:64px auto 0;max-width:820px}
 .works p{font-size:13.5px;color:var(--dim);margin:0 0 18px}
-.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 28px}
-.chip{display:inline-flex;align-items:center;gap:9px;padding:8px 4px;color:var(--dim);text-decoration:none;font:500 16px var(--body);transition:color .3s}
-.chip img{display:block;width:20px;height:20px;object-fit:contain;opacity:.6;transition:opacity .3s}
-.chip:hover,.chip[aria-current=true]{color:var(--fg)}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px 36px}
+.chip{display:inline-flex;align-items:center;padding:6px;border-radius:10px;text-decoration:none}
+.chip img{display:block;height:32px;width:auto;max-width:120px;object-fit:contain;opacity:.6;transition:opacity .3s}
 .chip:hover img,.chip[aria-current=true] img{opacity:1}
 
 /* demo window */
@@ -336,7 +333,7 @@ footer a:hover{color:var(--fg)}
   <div class="ray" aria-hidden="true"></div>
   <div class="wrap">
     <p class="unoff">არაოფიციალური კონექტორი, აგებული <a href="https://ubill.ge/api-docs">ubill.ge-ს API</a>-ზე</p>
-    <h1><span class="l1">ubill</span><span class="l2" aria-hidden="true"><span class="rot" id="rot">Claude</span><span id="sfx">-ში</span></span><span class="sr">ubill თქვენს AI ასისტენტში</span></h1>
+    <h1><span class="l1">ubill</span><span class="l2" id="l2" aria-hidden="true" hidden><span class="rot" id="rot"></span></span><span class="sr">ubill თქვენს AI ასისტენტში</span></h1>
     <p class="lede">დააკავშირეთ ubill-ის ანგარიში ერთხელ და უბრალო ენით სთხოვეთ SMS-ის გაგზავნა, მიწოდების შემოწმება, კლიენტის მოძებნა ან გადახდის დაფიქსირება.</p>
     <div class="urlbox">
       <code id="url" aria-label="კონექტორის მისამართი">${url}</code>
@@ -344,7 +341,7 @@ footer a:hover{color:var(--fg)}
     </div>
     <p class="hint">ჩასვით ეს მისამართი თქვენს AI ასისტენტში. შესვლისას დაგჭირდებათ ubill-ის API გასაღები.</p>
 
-    <div class="works">
+    <div class="works" id="works" hidden>
       <p>მუშაობს ყველა ასისტენტთან, რომელიც MCP-ს უჭერს მხარს</p>
       <nav class="chips" aria-label="მხარდაჭერილი ასისტენტები">${chips}</nav>
     </div>
@@ -445,38 +442,38 @@ footer a:hover{color:var(--fg)}
     });
   });
 
-  // headline rotation, synced with the chips
-  var rot=document.getElementById('rot'),sfx=document.getElementById('sfx'),chips=[].slice.call(document.querySelectorAll('.chip')),i=0,timer;
-  // Logos come from /logos/<id>.svg (or .png). Where one is missing, the name shows instead.
-  var LOGO={};
+  // Headline and tool row show only tools whose logo file exists in /logos (svg, webp or png).
+  var rot=document.getElementById('rot'),l2=document.getElementById('l2'),works=document.getElementById('works');
+  var LOGO={},AV=[],cur=-1,timer;
   CL.forEach(function(c){
-    var tryLoad=function(ext,next){var im=new Image();im.onload=function(){LOGO[c.id]=im.src;addChipLogo(c.id,im.src);if(CL[i].id===c.id)paint(CL[i])};im.onerror=next;im.src='/logos/'+c.id+'.'+ext};
+    var tryLoad=function(ext,next){var im=new Image();im.onload=function(){found(c.id,im.src)};im.onerror=next;im.src='/logos/'+c.id+'.'+ext};
     tryLoad('svg',function(){tryLoad('webp',function(){tryLoad('png',function(){})})});
   });
-  function addChipLogo(id,src){
+  function found(id,src){
+    LOGO[id]=src;
+    AV=CL.filter(function(c){return LOGO[c.id]}).map(function(c){return c.id});
     var ch=document.querySelector('.chip[data-client="'+id+'"]');
-    if(ch&&!ch.querySelector('img')){var im=document.createElement('img');im.alt='';im.width=20;im.height=20;im.src=src;ch.insertBefore(im,ch.firstChild)}
+    if(ch){var im=document.createElement('img');im.alt='';im.src=src;ch.appendChild(im);ch.hidden=false}
+    works.hidden=false;l2.hidden=false;
+    if(cur<0)show(id,true);
+    if(AV.length>1&&!reduce&&!timer)start();
   }
-  function paint(c){
-    if(LOGO[c.id]){rot.innerHTML='<img alt="" src="'+LOGO[c.id]+'">';rot.classList.add('logo');sfx.style.display='none'}
-    else{rot.textContent=c.name;rot.classList.remove('logo');sfx.style.display=''}
-  }
-  function show(k){
-    i=k;var c=CL[k];
-    chips.forEach(function(ch){ch.setAttribute('aria-current',ch.getAttribute('data-client')===c.id)});
-    if(reduce){paint(c);return}
+  function paint(id){rot.innerHTML='<img alt="" src="'+LOGO[id]+'">'}
+  function show(id,instant){
+    cur=AV.indexOf(id);
+    [].forEach.call(document.querySelectorAll('.chip'),function(ch){ch.setAttribute('aria-current',ch.getAttribute('data-client')===id)});
+    if(reduce||instant){paint(id);return}
     rot.classList.add('out');
-    setTimeout(function(){paint(c);rot.classList.remove('out');rot.classList.add('in');rot.offsetWidth;rot.classList.remove('in')},280);
+    setTimeout(function(){paint(id);rot.classList.remove('out');rot.classList.add('in');rot.offsetWidth;rot.classList.remove('in')},280);
   }
-  function start(){stop();timer=setInterval(function(){show((i+1)%CL.length)},2400)}
-  function stop(){clearInterval(timer)}
-  chips.forEach(function(ch,k){
-    ch.addEventListener('click',function(){stop();show(k);pick(CL[k].id)});
+  function start(){stop();timer=setInterval(function(){show(AV[(cur+1)%AV.length])},2400)}
+  function stop(){clearInterval(timer);timer=null}
+  [].forEach.call(document.querySelectorAll('.chip'),function(ch){
+    ch.addEventListener('click',function(){var id=ch.getAttribute('data-client');stop();show(id);pick(id)});
   });
-  if(!reduce)start();
 
   var h=location.hash.slice(1);
-  if(CL.some(function(c){return c.id===h})){var k=CL.findIndex(function(c){return c.id===h});stop();show(k);pick(h)}
+  if(CL.some(function(c){return c.id===h}))pick(h);
 })();
 </script>
 </body>
