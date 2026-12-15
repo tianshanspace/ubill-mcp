@@ -112,8 +112,8 @@ const TOOLS: { area: string; items: [string, boolean][] }[] = [
   },
 ];
 
-function logo(c: Client) {
-  return `<img src="/logos/${c.id}.svg" alt="" width="22" height="22" onerror="this.remove()">`;
+function logo(_c: Client) {
+  return "";
 }
 
 export function landingPage(mcpUrl: string, readOnly: boolean): string {
@@ -450,9 +450,13 @@ footer a:hover{color:var(--fg)}
   // Logos come from /logos/<id>.svg (or .png). Where one is missing, the name shows instead.
   var LOGO={};
   CL.forEach(function(c){
-    var tryLoad=function(ext,next){var im=new Image();im.onload=function(){LOGO[c.id]=im.src;if(CL[i].id===c.id)paint(CL[i])};im.onerror=next;im.src='/logos/'+c.id+'.'+ext};
-    tryLoad('svg',function(){tryLoad('png',function(){})});
+    var tryLoad=function(ext,next){var im=new Image();im.onload=function(){LOGO[c.id]=im.src;addChipLogo(c.id,im.src);if(CL[i].id===c.id)paint(CL[i])};im.onerror=next;im.src='/logos/'+c.id+'.'+ext};
+    tryLoad('svg',function(){tryLoad('webp',function(){tryLoad('png',function(){})})});
   });
+  function addChipLogo(id,src){
+    var ch=document.querySelector('.chip[data-client="'+id+'"]');
+    if(ch&&!ch.querySelector('img')){var im=document.createElement('img');im.alt='';im.width=20;im.height=20;im.src=src;ch.insertBefore(im,ch.firstChild)}
+  }
   function paint(c){
     if(LOGO[c.id]){rot.innerHTML='<img alt="" src="'+LOGO[c.id]+'">';rot.classList.add('logo');sfx.style.display='none'}
     else{rot.textContent=c.name;rot.classList.remove('logo');sfx.style.display=''}

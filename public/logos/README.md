@@ -1,6 +1,6 @@
 # Logos
 
-Put the official logo of each AI tool here as an SVG (or PNG). They show in the headline and in the row of tools. The landing page picks them up automatically:
+Put the official logo of each AI tool here as an SVG (or WebP/PNG). They show in the headline and in the row of tools. The landing page picks them up automatically:
 
 | File | Tool |
 |---|---|
