@@ -1,0 +1,33 @@
+{
+  "name": "ubill-mcp",
+  "version": "1.2.0",
+  "description": "MCP server for the ubill.ge SMS and Billing API",
+  "main": "dist/app.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/app.js",
+    "start:stdio": "node dist/stdio.js"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "express": "^5.3.0",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2"
+  },
+  "type": "module",
+  "bin": {
+    "ubill-mcp": "dist/stdio.js",
+    "ubill-mcp-http": "dist/app.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  }
+}
