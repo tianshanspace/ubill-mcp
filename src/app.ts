@@ -40,14 +40,17 @@ const PUBLIC_URL = (
   (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "")
 ).replace(/\/$/, "");
 const TOKEN_SECRET = process.env.TOKEN_SECRET ?? "";
-if (!PUBLIC_URL || TOKEN_SECRET.length < 32) {
-  throw new Error("Set PUBLIC_URL and TOKEN_SECRET (32+ characters).");
-}
+// Missing settings don't crash the server: every request gets a page that says what to fix.
+const CONFIG_ERRORS: string[] = [];
+if (!PUBLIC_URL) CONFIG_ERRORS.push("PUBLIC_URL is not set (on Vercel it falls back to the production domain, so this usually means the project has no production deployment yet).");
+if (!TOKEN_SECRET) CONFIG_ERRORS.push("TOKEN_SECRET is not set. Add it in the project's environment variables (value: openssl rand -base64 48), then redeploy.");
+else if (TOKEN_SECRET.length < 32) CONFIG_ERRORS.push(`TOKEN_SECRET is too short (${TOKEN_SECRET.length} characters, needs 32 or more).`);
+if (CONFIG_ERRORS.length) console.error("ubill MCP config error:\n- " + CONFIG_ERRORS.join("\n- "));
 const PORT = Number(process.env.PORT ?? 3000);
 const BASE = process.env.UBILL_BASE_URL || undefined;
 const READ_ONLY = /^(1|true|yes)$/i.test(process.env.UBILL_READ_ONLY ?? "");
 const ALLOW_RAW_KEYS = !/^(0|false|no)$/i.test(process.env.ALLOW_RAW_KEYS ?? "");
-const MCP_URL = new URL(`${PUBLIC_URL}/mcp`);
+const MCP_URL = new URL(`${PUBLIC_URL || "http://localhost"}/mcp`);
 
 const ACCESS_TTL = 60 * 60; // 1 hour
 const REFRESH_TTL = 90 * 24 * 60 * 60; // 90 days
@@ -55,7 +58,7 @@ const CODE_TTL = 5 * 60;
 
 // ---------------------------------------------------------------- sealed tokens
 
-const encKey = crypto.createHash("sha256").update(TOKEN_SECRET).digest();
+const encKey = crypto.createHash("sha256").update(TOKEN_SECRET || "unset").digest();
 
 function seal(kind: string, payload: object, ttlSec?: number): string {
   const body = JSON.stringify({ ...payload, k: kind, exp: ttlSec ? now() + ttlSec : undefined });
@@ -163,12 +166,20 @@ const provider: OAuthServerProvider = {
 
 const app = express();
 app.disable("x-powered-by");
+if (CONFIG_ERRORS.length) {
+  app.use((_req, res) => {
+    res
+      .status(500)
+      .type("text")
+      .send(`ubill MCP server is not configured yet:\n\n- ${CONFIG_ERRORS.join("\n- ")}\n`);
+  });
+}
 app.set("trust proxy", 1); // behind a TLS-terminating proxy (Fly, Render, Cloudflare, nginx…)
 
 app.use(
   mcpAuthRouter({
     provider,
-    issuerUrl: new URL(PUBLIC_URL),
+    issuerUrl: new URL(PUBLIC_URL || "http://localhost"),
     resourceServerUrl: MCP_URL,
     resourceName: "ubill",
     scopesSupported: ["ubill", "offline_access"],
