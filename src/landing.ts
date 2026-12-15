@@ -207,7 +207,7 @@ h1{margin:0 auto 26px;font-family:var(--serif);font-weight:500;letter-spacing:-.
 h1 .l1{display:block;font-size:clamp(52px,8vw,96px)}
 h1 .l2{display:inline-flex;align-items:baseline;justify-content:center;font-size:clamp(40px,6.4vw,78px)}
 .rot{display:inline-block;transition:opacity .3s ease,transform .3s ease,filter .3s ease;background:inherit;-webkit-background-clip:text;background-clip:text}
-.rot img{display:block;height:.9em;width:auto;max-width:5em;margin:.08em 0 .02em;filter:brightness(0) invert(1)}
+.rot img{display:block;height:.9em;width:auto;max-width:5em;margin:.08em 0 .02em}
 .rot.logo{transform-origin:center}
 .rot.out{opacity:0;transform:translateY(-.25em);filter:blur(6px)}
 .rot.in{opacity:0;transform:translateY(.25em);filter:blur(6px);transition:none}
@@ -227,7 +227,7 @@ button.copy:hover{background:#fff}
 .works p{font-size:13.5px;color:var(--dim);margin:0 0 18px}
 .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 28px}
 .chip{display:inline-flex;align-items:center;gap:9px;padding:8px 4px;color:var(--dim);text-decoration:none;font:500 16px var(--body);transition:color .3s}
-.chip img{display:block;width:20px;height:20px;object-fit:contain;filter:grayscale(1) brightness(1.6);opacity:.55;transition:opacity .3s}
+.chip img{display:block;width:20px;height:20px;object-fit:contain;opacity:.6;transition:opacity .3s}
 .chip:hover,.chip[aria-current=true]{color:var(--fg)}
 .chip:hover img,.chip[aria-current=true] img{opacity:1}
 
